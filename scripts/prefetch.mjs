@@ -7,6 +7,19 @@ import { createHash } from 'node:crypto'
 
 const base = 'dist/disks/'
 const images = JSON.parse(await readFile(base + 'images.json'))
+// Keep pack names stable for installed workers when the OS images are reused.
+// A fresh image has no index and will always be traced before publishing.
+const existing = await readdir(base)
+if (
+  Object.values(images).every(
+    (name) =>
+      existing.includes(name + '.boot.json') &&
+      existing.some((part) => part.startsWith(name + '.boot.') && part.endsWith('.bin')),
+  )
+) {
+  console.log('Reusing startup packs for the unchanged guest images.')
+  process.exit(0)
+}
 for (const name of await readdir(base)) {
   if (/^(debian|alpine)-[a-f0-9]{16}\.boot\.(?:json|[a-f0-9]{16}\.bin)$/.test(name)) await rm(base + name)
 }

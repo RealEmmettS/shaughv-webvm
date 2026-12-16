@@ -17,6 +17,7 @@
     frame,
     log = $state(''),
     running = $state(false),
+    slow = $state(false),
     err = $state(''),
     help = $state(false)
   let status = $state('Preparing Alpine'),
@@ -101,6 +102,7 @@
     function showDesktop() {
       if (closed || running) return
       running = true
+      slow = false
       status = 'Xorg · i3'
       canvas.focus()
       clearTimeout(timeout)
@@ -119,7 +121,9 @@
       if (vt === 7) {
         graphical = true
         status = 'Starting the window manager'
-        setTimeout(showDesktop, 12000)
+        // Xorg can activate VT7 long before i3 initializes on a cold network.
+        // Only the window manager's own log can mark the session ready.
+        if (log.includes('i3bar')) showDesktop()
       }
     })
     observer = new ResizeObserver(() => {
@@ -128,9 +132,6 @@
     })
     observer.observe(box)
     status = 'Starting Xorg and i3'
-    timeout = setTimeout(() => {
-      if (!running) err = 'Still waiting for Xorg. Check your connection or retry.'
-    }, 150000)
     const result = await linux.run('/bin/sh', ['-c', launch], { uid: 0, gid: 0, cwd: '/' })
     if (!closed) throw Error('Desktop stopped (' + result.status + ')')
   }
@@ -186,6 +187,9 @@
   }
   onMount(() => {
     window.addEventListener('beforeinput', keepCaret, true)
+    timeout = setTimeout(() => {
+      if (!running && !closed) slow = true
+    }, 20000)
     start().catch((e) => (err = e.message))
     return () => {
       window.removeEventListener('beforeinput', keepCaret, true)
@@ -238,7 +242,12 @@
     <canvas tabindex="0" bind:this={canvas} aria-label="Alpine Linux desktop"></canvas>
     {#if !running}
       <div class="startup">
-        <h2>{status}</h2>
+        <h2 role="status">{status}</h2>
+        <p>The first launch downloads desktop components. Keep this tab open.</p>
+        {#if slow}
+          <p>Still waiting for the desktop. If startup has stalled, you can retry with cached downloads.</p>
+          <button class="btn" onclick={() => location.reload()}>Retry startup</button>
+        {/if}
         <pre>{log.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')}</pre>
       </div>
     {/if}
