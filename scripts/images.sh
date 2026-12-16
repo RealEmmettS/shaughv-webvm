@@ -6,7 +6,7 @@ for system in debian alpine; do
   image=$system
   size=1024M
   if [[ $system == debian ]]; then image=debian_mini; size=3G; fi
-  docker build --platform linux/386 -t "shaugh-$system" -f "dockerfiles/$image" .
+  docker build --network=host --platform linux/386 -t "shaugh-$system" -f "dockerfiles/$image" .
   container=$(docker create --platform linux/386 "shaugh-$system")
   mountpoint=$(mktemp -d)
   truncate -s "$size" "$system"

@@ -1,7 +1,7 @@
 FROM i386/debian:bookworm
 ARG DEBIAN_FRONTEND=noninteractive
 COPY dockerfiles/packages /tmp/packages
-RUN rm -f /etc/dpkg/dpkg.cfg.d/docker && apt-get update \
+RUN rm -f /etc/dpkg/dpkg.cfg.d/docker && apt-get -o Acquire::Retries=4 update --error-on=any \
  && xargs apt-get install -y --no-install-recommends </tmp/packages \
  && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /var/cache/apt/* /tmp/packages \
  && useradd -m -u 1000 -s /bin/bash user \
