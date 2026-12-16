@@ -1,8 +1,20 @@
-FROM i386/debian:bookworm
-ARG DEBIAN_FRONTEND=noninteractive
+FROM i386/debian:bookworm AS base
+# Resolve the exact packages needed by the target using the native APT transport.
+FROM --platform=linux/amd64 debian:bookworm AS packages
+COPY --from=base /var/lib/dpkg/status /tmp/status
 COPY dockerfiles/packages /tmp/packages
-RUN rm -f /etc/dpkg/dpkg.cfg.d/docker && apt-get -o Acquire::Retries=4 update --error-on=any \
- && xargs apt-get install -y --no-install-recommends </tmp/packages \
+RUN rm -f /etc/apt/apt.conf.d/docker-clean \
+ && echo 'APT::Architecture "i386";' >/etc/apt/apt.conf.d/99-target \
+ && apt-get update --error-on=any \
+ && xargs apt-get -o Dir::State::status=/tmp/status install --download-only -y --no-install-recommends </tmp/packages
+
+FROM base
+ARG DEBIAN_FRONTEND=noninteractive
+COPY --from=packages /var/cache/apt/archives/ /var/cache/apt/archives/
+COPY --from=packages /var/lib/apt/lists/ /var/lib/apt/lists/
+COPY dockerfiles/packages /tmp/packages
+RUN rm -f /etc/dpkg/dpkg.cfg.d/docker \
+ && xargs apt-get install --no-download -y --no-install-recommends </tmp/packages \
  && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /var/cache/apt/* /tmp/packages \
  && useradd -m -u 1000 -s /bin/bash user \
  && mkdir -p /home/user/Projects /home/user/Documents /home/user/Downloads /data /transfer \

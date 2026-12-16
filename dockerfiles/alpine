@@ -1,6 +1,9 @@
+FROM --platform=linux/amd64 alpine:3.25 AS packages
+RUN mkdir /pkgs && apk --arch x86 fetch --recursive --output /pkgs alpine-base udev-init-scripts udev-init-scripts-openrc eudev xorg-server xf86-input-libinput lightdm i3wm font-dejavu xrandr xev bash
+
 FROM i386/alpine:3.25
-RUN apk add --no-cache alpine-base udev-init-scripts udev-init-scripts-openrc eudev xorg-server xf86-input-libinput lightdm i3wm font-dejavu xrandr xev bash \
-  xterm pcmanfm mousepad dmenu xclip vim nano coreutils findutils git python3 ca-certificates \
+COPY --from=packages /pkgs /pkgs
+RUN apk add --no-network /pkgs/*.apk && rm -rf /pkgs \
  && rc-update add bootmisc boot && rc-update add udev sysinit && rc-update add udev-trigger sysinit \
  && rc-update add udev-settle sysinit && rc-update add udev-postmount default && rc-update add dbus default && rc-update add lightdm default \
  && adduser -D -s /bin/bash user && mkdir -p /home/user/Projects /data /transfer \

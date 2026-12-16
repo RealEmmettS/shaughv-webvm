@@ -6,10 +6,7 @@ for system in debian alpine; do
   image=$system
   size=1024M
   if [[ $system == debian ]]; then image=debian_mini; size=3G; fi
-  host=deb.debian.org
-  if [[ $system == alpine ]]; then host=dl-cdn.alpinelinux.org; fi
-  address=$(getent ahostsv4 "$host" | awk 'NR==1{print $1}')
-  docker build --add-host="$host:$address" --platform linux/386 -t "shaugh-$system" -f "dockerfiles/$image" .
+  docker build --platform linux/386 -t "shaugh-$system" -f "dockerfiles/$image" .
   container=$(docker create --platform linux/386 "shaugh-$system")
   mountpoint=$(mktemp -d)
   truncate -s "$size" "$system"
