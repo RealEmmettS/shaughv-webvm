@@ -1,7 +1,9 @@
+FROM i386/alpine:3.25 AS guest
 FROM --platform=$BUILDPLATFORM alpine:3.25 AS packages
+COPY --from=guest /etc/apk/keys/ /etc/apk/keys/
 RUN mkdir /pkgs && apk --arch x86 fetch --recursive --output /pkgs alpine-base udev-init-scripts udev-init-scripts-openrc eudev xorg-server xf86-input-libinput lightdm i3wm font-dejavu xrandr xev bash
 
-FROM i386/alpine:3.25
+FROM guest
 COPY --from=packages /pkgs /pkgs
 RUN apk add --no-network /pkgs/*.apk && rm -rf /pkgs \
  && rc-update add bootmisc boot && rc-update add udev sysinit && rc-update add udev-trigger sysinit \
