@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 alpine:3.25 AS packages
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS packages
 RUN mkdir /pkgs && apk --arch x86 fetch --recursive --output /pkgs alpine-base udev-init-scripts udev-init-scripts-openrc eudev xorg-server xf86-input-libinput lightdm i3wm font-dejavu xrandr xev bash
 
 FROM i386/alpine:3.25

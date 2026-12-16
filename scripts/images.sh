@@ -2,7 +2,7 @@
 set -euo pipefail
 out="$PWD/disks"
 mkdir -p "$out"
-for system in debian alpine; do
+for system in alpine debian; do
   image=$system
   size=1024M
   if [[ $system == debian ]]; then image=debian_mini; size=3G; fi
@@ -10,7 +10,7 @@ for system in debian alpine; do
   container=$(docker create --platform linux/386 "shaugh-$system")
   mountpoint=$(mktemp -d)
   truncate -s "$size" "$system"
-  mkfs.ext2 -q -F -m 0 -r 0 "$system"
+  mkfs.ext2 -q -F -m 0 -E revision=0 "$system"
   sudo mount -o loop "$system" "$mountpoint"
   trap 'sudo umount "$mountpoint"' EXIT
   docker export "$container" | sudo tar --numeric-owner -xpf - -C "$mountpoint"

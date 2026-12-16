@@ -1,6 +1,6 @@
 FROM i386/debian:bookworm AS base
 # Resolve the exact packages needed by the target using the native APT transport.
-FROM --platform=linux/amd64 debian:bookworm AS packages
+FROM --platform=$BUILDPLATFORM debian:bookworm AS packages
 COPY --from=base /var/lib/dpkg/status /tmp/status
 COPY dockerfiles/packages /tmp/packages
 RUN rm -f /etc/apt/apt.conf.d/docker-clean \
