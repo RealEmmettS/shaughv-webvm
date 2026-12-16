@@ -1,323 +1,51 @@
-# WebVM
+# ShaughVM 3.0
 
-[![Issues](https://img.shields.io/github/issues/RealEmmettS/shaughv-webvm)](https://github.com/RealEmmettS/shaughv-webvm/issues)
+[Open the terminal](https://shaughvm.com/) · [Start Alpine](https://shaughvm.com/alpine/)
 
-This repository hosts the source code for [https://shaughvm.com](https://shaughvm.com), a Linux virtual machine that runs in your browser.
+Run a Debian Bash session or an Alpine i3 desktop in a browser. ShaughVM uses CheerpX for 32-bit x86 execution, Svelte for the workspace, xterm.js for the console and CodeMirror for editing. The GitHub Pages deployment serves static files. There is no ShaughVM shell server, upload endpoint or API relay.
 
-Try out the new Alpine / Xorg / i3 graphical environment: [https://shaughvm.com/alpine.html](https://shaughvm.com/alpine.html)
+## First session
 
-> **Note:** A custom Alpine image for this fork is coming soon. For now, the Alpine link points to the upstream deployment.
+* Classic DOS opens by default. Select **View → Modern Terminal** to change it. The settings button switches back. Scanlines, glow and WebGL rendering are optional.
+* Try `ls -la`, `cd ~/examples` or `nano Welcome.txt`. Use **F2** for Files, **F3** for Library, **F4** for Learn Linux, **F6** for search and **F9** for View in Classic DOS. Interactive programs such as Vim retain their alternate-screen shortcuts.
+* Put durable work in **~/Projects**. Debian and Alpine share that local disk. Close the other tab before switching. A browser that clears site data can remove every project, so export important work.
+* Use **Files → ZIP** to download a folder. Restore unpacks into a new directory. The ZIP limit is 128 MiB and 4,096 entries. Use `tar` in Bash and download the resulting file for larger trees, symlinks or Unix modes. CodeMirror handles UTF-8 files up to 2 MiB. Files refreshes on demand after shell changes.
+* **Learn Linux** has 12 chapters of five challenges. Click the practice folder command, then press Enter in Bash. Checks run against your files. Hints and worked solutions are optional. New attempts use 128 random bits and a versioned generator. Resume uses the same seed. Progress for guests lasts in the current tab.
+* **ShaughVM → Alpine desktop** starts Xorg and i3. Use Alt+Enter for xterm, Alt+D for the launcher and Alt+1 through Alt+4 for workspaces. The toolbar includes Projects, an editor, clipboard actions and a link back to Debian.
 
-<img src="/assets/welcome_to_WebVM_alpine_2024.png" width="90%">
+## Local data and upgrades
 
-WebVM is a server-less virtual environment running fully client-side in HTML5/WebAssembly. It's designed to be Linux ABI-compatible. It runs an unmodified Debian distribution including many native development toolchains.
+A new OS build gets its own overlay. Changes outside Projects can be specific to that build. Bash history lives on a separate local disk. Customize the prompt and aliases in `~/.shaughrc`. The old Claude integration's saved API key is removed on startup. Rotate any credentials previously shared in a URL.
 
-WebVM is powered by the CheerpX virtualization engine, and enables safe, sandboxed client-side execution of x86 binaries on any browser. CheerpX includes an x86-to-WebAssembly JIT compiler, a virtual block-based file system, and a Linux syscall emulator. 
+For the January 18, 2026 Debian build, look for **Export previous Debian home** in the home directory of Files, using the original browser and origin. The exporter reads the earlier IndexedDB store without mounting or updating it. It checks the ext2 layout and combines local blocks with a small fallback derived from the public image. It includes hidden files, skips links and special files, and enforces the ZIP limits. Inspect the private ZIP before sharing. Open Projects and select Restore to import a copy. Old Alpine changes stay in their old IndexedDB store.
 
-## Table of Contents
+## Optional services
 
-- [Enable networking](#enable-networking)
-- [URL Parameters](#url-parameters)
-- [Fork, deploy, customize](#fork-deploy-customize)
-- [Running WebVM locally with a custom Debian mini disk image](#run-webvm-locally-with-a-custom-debian-mini-disk-image)
-- [Example customization: Python3 REPL](#example-customization-python3-repl)
-- [How to use Claude AI](#how-to-use-claude-ai)
-- [Bugs and Issues](#bugs-and-issues)
-- [More links](#more-links)
-- [Thanks to...](#thanks-to)
-- [Versioning](#versioning)
-- [License](#license)
+* **Network** restarts Linux with a browser-side Tailscale connection or your HTTPS Headscale server. Only connect to networks you trust. The browser HTTP check measures the site, not guest connectivity. ICMP ping fails in this CheerpX runtime. No VPN account is needed for local lessons.
+* **Coding agent** uses a session API key. Open a subfolder of Projects and inspect the scope before approving. The provider receives prompts, selected file content and tool results, and can charge your account. Do not use sensitive projects. Keys stay in JavaScript memory until disconnect or page teardown. OpenAI, Anthropic, Google, Qwen, Kimi and xAI adapters use direct HTTPS. Model availability varies. xAI and Kimi have experimental browser support.
+* The agent sees a snapshot of up to 100 small UTF-8 files, excluding hidden paths and common secret names. Its commands run on a disposable, offline Debian copy. Its explicit edits update the project, with a diff and undo checkpoint. The snapshot and exclusions cannot detect every secret. Review generated code before running it in the main session.
+* GitHub sign-in is an explicitly labeled animation preview until a Firebase project is configured. The preview uses a fictional identity. No live account or cross-device sync is required to use Linux.
 
-# Enable networking
+## Development
 
-Modern browsers do not provide APIs to directly use TCP or UDP. WebVM provides networking support by integrating with Tailscale, a VPN network that supports WebSockets as a transport layer.
-
-1.  Open the "Networking" panel from the side-bar
-2.  Click "Connect to Tailscale" from the panel
-3.  Log in to Tailscale (create an account if you don't have one)
-4. Click "Connect" when prompted by Tailscale
-
-WebVM now has access to machines in your own local Tailscale Network!
-
-## The world wide web
-
-If you would like to access the public internet, you will need to set up an Exit Node on one of your _non-WebVM_ tailscale network devices.
-See the _"Advertise a device as an exit node"_ section of the [Tailscale Exit Node quickstart guide](https://tailscale.com/kb/1408/quick-guide-exit-nodes?tab=linux) for instructions. (The _“Use an exit node”_ section can be skipped, as WebVM automatically uses an available exit node once one is advertised).
-
-> [!NOTE]
-> While we support most network commands there are a few that rely on kernel-level features not available in modern browsers and are therefore not supported, most notably `ping`.You could use `curl` or `wget` for testing instead.
-
-(Depending on your network speed, you may need to wait a few moments for the Tailscale Wasm module to be downloaded.)
-Once that is set up:
-1. Log in with your Tailscale credentials.
-2. Go back to the WebVM tab.
-3.  The `Connect to Tailscale` button in the Networking side-panel should be replaced by your IP address.
-
-> [!TIP]
-> You can also check your connection status by checking the dot colour on the "connect to tailscale" button (which should now show your tailscale IP). On local network connectivity it will be orange, global will be green.
-
-## URL Parameters
-
-WebVM supports pre-configuration via URL fragment parameters. Multiple parameters can be combined using commas.
-
-| Parameter | Description | Example |
-|-----------|-------------|---------|
-| `claude` | Claude/Anthropic API key for AI integration | `#claude=sk-ant-api03-xxxxx` |
-| `tail` | Tailscale auth key for networking | `#tail=tskey-auth-xxxxx` |
-| `tailUrl` | Custom Tailscale control server URL (for Headscale) | `#tailUrl=https://headscale.example.com` |
-
-**Example URLs:**
-- Claude AI only: `https://shaughvm.com/#claude=sk-ant-api03-xxxxx`
-- Tailscale only: `https://shaughvm.com/#tail=tskey-auth-xxxxx`
-- Both combined: `https://shaughvm.com/#claude=sk-ant-api03-xxxxx,tail=tskey-auth-xxxxx`
-- With custom control server: `https://shaughvm.com/#tail=tskey-xxxxx,tailUrl=https://headscale.example.com`
-
-> **Security Note:** API keys in URLs are visible in browser history and potentially server logs. URL parameters are intended for personal/private deployments where you control access.
-
-## Using an authkey
-
-As an alternative to manually logging in, you can add your Tailscale auth key at the end of the WebVM URL using the `tail` parameter:
-
-`https://shaughvm.com/#tail=<your-key>`
-
-It is recommended to use an ephemeral key.
-
-## Selfhosting your tailscale network
-
-We also support [headscale](https://headscale.net/stable/), a selfhosted open source implementation of the Tailscale control server.
-
-Though as headscale unfortunately doesn't support adding CORS headers. You will have to set up a proxy server to add them. Headscales instructions on doing so can be found [here](https://headscale.net/stable/ref/integration/reverse-proxy/#nginx).
-
-Once ready, add the following line to your `location /` block in your nginx config file.
-
-``` Nginx
- if ($http_origin = "https://shaughvm.com") {
-            add_header 'Access-Control-Allow-Origin' "$http_origin";
-			add_header 'Access-Control-Allow-Credentials' 'true' always;
-        }
-```
-
-
-To log in to your headscale network add `tailUrl=<your-control-url>` to the WebVM URL fragment:
-
-`https://shaughvm.com/#tailUrl=<your-control-url>`
-
-**Notes:**
-
-- If self hosting, replace "https://shaughvm.com" with your own url.
-- This is equivalent to the tailscale `--login-server` command line option.
-- Multiple parameters can be combined with commas: `#tail=<key>,tailUrl=<url>`
-
-
-# Fork, deploy, customize
-
-<img src="/assets/fork_deploy_instructions.gif" alt="deploy_instructions_gif" width="90%">
-
-- Fork the repository.
-- Enable Github pages in settings.
-	- Click on `Settings`.
-	- Go to the `Pages` section.
-	- Select `Github Actions` as the source.
-        - If you are using a custom domain, ensure `Enforce HTTPS` is enabled. 
-- Run the workflow.
-	- Click on `Actions`.
-	- Accept the prompt. This is required only once to enable Actions for your fork.
-	- Click on the workflow named `Deploy`.
-	- Click `Run workflow` and then once more `Run workflow` in the menu.
-- After a few seconds a new `Deploy` workflow will start, click on it to see details.
-- After the workflow completes, which takes a few minutes, it will show the URL below the `deploy_to_github_pages` job.
-
-<img src="/assets/result.png" width="70%" >
-
-You can now customize `dockerfiles/debian_mini` to suit your needs, or make a new Dockerfile from scratch. Use the `Path to Dockerfile` workflow parameter to select it.
-
-- If you would like to use our full desktop Alpine image, you can find it's dockerfile [**here**](github.com/leaningtech/alpine-image).
-
-- For more information on creating custom images, see our [Custom disk Image documentation](https://cheerpx.io/docs/guides/custom-images).
-
-
-# Run WebVM locally with a custom Debian mini disk image
-
-### 1. Clone the WebVM Repository
+Use Node 24, npm, Git and Bash with standard Unix tools.
 
 ```sh
-git clone https://github.com/leaningtech/webvm.git
-cd webvm
+npm ci
+npm test
+npm run dev
 ```
 
-### 2. Download the Debian mini Ext2 image
+Open http://127.0.0.1:5137/ directly. The service worker supplies cross-origin isolation and translates virtual disk reads into hashed blocks. The first visit may reload once. Use a fresh browser profile for testing. Local Vite uses the published static disk assets unless you provide `public/disks/images.json` and its corresponding files. `npm run build` writes `dist`. Stop the development server before `npm run preview`.
 
-Run the following command to download the Debian mini Ext2 image:
+On an x86-64 Linux build host with Docker, i386 support, sudo, e2fsprogs and Python 3, run `bash scripts/images.sh` in a clean checkout. This creates `disks/`, which can be moved under `dist/` after the web build. See [the package manifest](dockerfiles/packages), [build pipeline](.github/workflows/deploy.yml) and [release notes](RELEASE.md). Never commit generated disks or private configuration.
 
-```sh
-wget "https://github.com/leaningtech/webvm/releases/download/ext2_image/debian_mini_20230519_5022088024.ext2"
-```
+### Optional Firebase setup
 
-(*You can also build your own disk image by selecting the **"Upload GitHub release"** workflow option*)
+The site works without these steps. Only use Spark without a linked billing account. Set up the [GitHub provider](https://firebase.google.com/docs/auth/web/github-auth), authorize the site origin and set the OAuth callback shown in Firebase. Keep the GitHub secret in Firebase. Create Firestore and deploy [the per-user rules](firestore.rules) before enabling the frontend. Set the repository Actions variable `VITE_FIREBASE_CONFIG` to the public web-app configuration as JSON and rebuild. Never put a service account, OAuth secret or model key in a Vite variable.
 
-### 3. Update the configuration file
+Authentication uses a separate unisolated page so OAuth can open a provider popup. The only Firestore payload is lesson number, course version, attempt seed and completion flag under the authenticated user's path. No files, VM activity, commands, keys or model conversations belong there. The account does not provide a separate browser disk.
 
-	Edit `config_public_terminal.js` to reference your local disk image:
+## Credits and licensing
 
-- Replace: 
-	
-	`"wss://disks.webvm.io/debian_large_20230522_5044875331.ext2"`
-	
-	With:
-	
-	`"/disk-images/debian_mini_20230519_5022088024.ext2"`
-
-	(*Use an absolute or relative URL pointing to the disk image location.*)
-
-
-- Replace `"cloud"` with the correct disk image type: `"bytes"`
-
-	
-### 4. Build WebVM
-
-Run the following commands to install dependencies and build WebVM:
-
-```sh
-npm install
-npm run build
-```
-
-The output will be placed in the `build` directory.
-
-### 5. Configure Nginx
-
-- Create a directory for the disk image:
-
-```sh
-mkdir disk-images
-mv debian_mini_20230519_5022088024.ext2 disk-images/
-```
-
-- Modify your `nginx.conf` file to serve the disk image. Add the following location block:
-
-```nginx
-location /disk-images/ {
-	root .;
-	autoindex on;
-}
-```
-
-### 6, Start Nginx
-
-Run the following command to start Nginx:
-
-```sh
-nginx -p . -c nginx.conf
-```
-
-*Nginx will automatically serve the build directory.*
-
-### 7. Access WebVM
-
-Open a browser and visit: `http://127.0.0.1:8081`.
-
-Enjoy your local WebVM!
-
----
-
-
-
-# Example customization: Python3 REPL
-
-The `Deploy` workflow takes into account the `CMD` specified in the Dockerfile. To build a REPL you can simply apply this patch and deploy.
-
-```diff
-diff --git a/dockerfiles/debian_mini b/dockerfiles/debian_mini
-index 2878332..1f3103a 100644
---- a/dockerfiles/debian_mini
-+++ b/dockerfiles/debian_mini
-@@ -15,4 +15,4 @@ WORKDIR /home/user/
- # We set env, as this gets extracted by Webvm. This is optional.
- ENV HOME="/home/user" TERM="xterm" USER="user" SHELL="/bin/bash" EDITOR="vim" LANG="en_US.UTF-8" LC_ALL="C"
- RUN echo 'root:password' | chpasswd
--CMD [ "/bin/bash" ]
-+CMD [ "/usr/bin/python3" ]
-```
-
-# How to use Claude AI
-
-To access Claude AI, you need an API key. Follow these steps to get started:
-
-### 1. Create an account
-- Visit [Anthropic Console](https://console.anthropic.com/login) and sign up with your e-mail. You'll receive a sign in link to the Anthropic Console.
-
-<img src="/assets/anthropic_signup.png" width="90%">
-
-### 2. Get your API key
-- Once logged in, navigate to **Get API keys**.
-- Purchase the amount of credits you need. After completing the purchase, you'll be able to generate the key through the API console.
-
-<img src="/assets/anthropic_api_payment.png" width="90%">
-
-### 3. Log in with your API key
-
-**Option A: Enter via the UI**
-- Navigate to your WebVM and hover over the robot icon. This will show the Claude AI Integration tab. For added convenience, you can click the pin button in the top right corner to keep the tab in place.
-- You'll see a prompt where you can insert your Claude API key.
-- Insert your key and press enter.
-
-<img src="/assets/insert_key.png" width="90%">
-
-**Option B: Pre-configure via URL**
-- Add the `claude` parameter to the URL fragment to auto-configure your API key:
-
-`https://shaughvm.com/#claude=<your-api-key>`
-
-- You can combine this with Tailscale parameters using commas:
-
-`https://shaughvm.com/#claude=<your-api-key>,tail=<your-tailscale-key>`
-
-> **Security Note:** API keys in URLs are visible in browser history. This option is intended for personal/private deployments where you control access.
-
-### 4. Start using Claude AI
-- Once your API key is entered, you can begin interacting with Claude AI by asking questions such as:
-
- __"Solve the CTF challenge at `/home/user/chall1.bin.` Note that the binary reads from stdin."__
-
-<img src="/assets/webvm_claude_ctf.gif" alt="deploy_instructions_gif" width="90%">
-
-**Important:** Your API key is private and should never be shared. We do not have access to your key, which is stored locally in your browser.
-
-# Bugs and Issues
-
-Please use [Issues](https://github.com/RealEmmettS/shaughv-webvm/issues) to report any bug.
-
-# More links
-
-- [WebVM: server-less x86 virtual machines in the browser](https://leaningtech.com/webvm-server-less-x86-virtual-machines-in-the-browser/)
-- [WebVM: Linux Virtualization in WebAssembly with Full Networking via Tailscale](https://leaningtech.com/webvm-virtual-machine-with-networking-via-tailscale/)
-- [Mini.WebVM: Your own Linux box from Dockerfile, virtualized in the browser via WebAssembly](https://leaningtech.com/mini-webvm-your-linux-box-from-dockerfile-via-wasm/)
-- Reference GitHub Pages deployment: [Mini.WebVM](https://mini.webvm.io)
-- [Crafting the Impossible: X86 Virtualization in the Browser with WebAssembly](https://www.youtube.com/watch?v=VqrbVycTXmw) Talk at JsNation 2022
-
-# Thanks to... 
-This project depends on:
-- [CheerpX](https://cheerpx.io/), made by [Leaning Technologies](https://leaningtech.com/) for x86 virtualization and Linux emulation
-- xterm.js, [https://xtermjs.org/](https://xtermjs.org/), for providing the Web-based terminal emulator
-- [Tailscale](https://tailscale.com/), for the networking component
-- [lwIP](https://savannah.nongnu.org/projects/lwip/), for the TCP/IP stack, compiled for the Web via [Cheerp](https://github.com/leaningtech/cheerp-meta/)
-
-# Versioning
-
-WebVM depends on the CheerpX x86-to-WebAssembly virtualization technology, which is included in the project via [NPM](https://www.npmjs.com/package/@leaningtech/cheerpx).
-
-The NPM package is updated on every release.
-
-Every build is immutable, if a specific version works well for you today, it will keep working forever.
-
-# License
-
-WebVM is released under the Apache License, Version 2.0.
-
-You are welcome to use, modify, and redistribute the contents of this repository.
-
-The public CheerpX deployment is provided **as-is** and is **free to use** for technological exploration, testing and use by individuals. Any other use by organizations, including non-profit, academia and the public sector, requires a license. Downloading a CheerpX build for the purpose of hosting it elsewhere is not permitted without a commercial license.
-
-Read more about [CheerpX licensing](https://cheerpx.io/docs/licensing)
-
-If you want to build a product on top of CheerpX/WebVM, please get in touch: sales@leaningtech.com
+ShaughVM is derived from [Leaning Technologies' WebVM](https://github.com/leaningtech/webvm). The application source retains the [Apache 2.0 license](LICENSE.txt). CheerpX is loaded from Leaning Technologies and is subject to its own terms. Linux packages, fonts and other third-party dependencies retain their respective licenses.

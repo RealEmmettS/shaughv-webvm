@@ -1,6 +1,6 @@
-/node_modules
-/.svelte-kit
-pnpm-lock.yaml
-build/
-/studio/node_modules/
-/studio/dist/
+/node_modules/
+/dist/
+/disks/
+/public/disks/
+.env*
+.DS_Store

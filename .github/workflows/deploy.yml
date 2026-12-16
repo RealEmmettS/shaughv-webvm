@@ -1,7 +1,7 @@
 name: Deploy
 on:
   push:
-    branches: [main, codex/shaughvm-3]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,22 +9,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: bash scripts/images.sh
+      - run: npm ci && npm test && npm run build
         env:
-          ALPINE_ONLY: ${{ github.ref == 'refs/heads/codex/shaughvm-3' && 'yes' || 'no' }}
-      - run: cd studio && npm ci && npm test && npm run build
+          VITE_FIREBASE_CONFIG: ${{ vars.VITE_FIREBASE_CONFIG }}
+      - run: bash scripts/images.sh
       - run: |
-          mv disks studio/dist/disks
-          cp CNAME studio/dist/
-          du -sh studio/dist
-          test "$(du -sb studio/dist | cut -f1)" -lt 786432000
+          mv disks dist/disks
+          cp CNAME dist/
+          du -sh dist
+          test "$(du -sb dist | cut -f1)" -lt 786432000
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: studio/dist
+          path: dist
           retention-days: 1
   publish:
     needs: build

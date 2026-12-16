@@ -1,42 +1,29 @@
-import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
-import { viteStaticCopy } from 'vite-plugin-static-copy';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { defineConfig } from 'vite'
+import { existsSync } from 'node:fs'
+import { svelte } from '@sveltejs/vite-plugin-svelte'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
+// The same worker and navigation headers run in development and on Pages.
+// Only static, immutable guest assets are fetched from the published site.
+function proxy(directory) {
+  if (existsSync(directory + '/disks/images.json')) return
+  return {
+    '^/disks/(?:images\\.json|(?:alpine|debian)-[a-f0-9]{16}\\.(?:json|meta)|blocks/[a-f0-9]{64}\\.bin)$': {
+      target: 'https://shaughvm.com',
+      changeOrigin: true,
+      configure(server) {
+        server.on('proxyReq', (req) => {
+          for (const name of ['cookie', 'authorization', 'referer']) req.removeHeader(name)
+        })
+      },
+    },
+  }
+}
 export default defineConfig({
-	resolve: {
-		alias: {
-			'/config_terminal': path.resolve(__dirname, process.env.WEBVM_MODE == "github" ? 'config_github_terminal.js' : 'config_public_terminal.js'),
-			"@leaningtech/cheerpx": process.env.CX_URL ? process.env.CX_URL : "@leaningtech/cheerpx"
-		}
-	},
-	server: {
-		fs: {
-			allow: [__dirname]
-		}
-	},
-	optimizeDeps: {
-		esbuildOptions: {
-			target: 'es2022'
-		}
-	},
-	build: {
-		target: "es2022"
-	},
-	plugins: [
-		sveltekit(),
-		viteStaticCopy({
-			targets: [
-				{ src: 'favicon.ico', dest: '' },
-				{ src: 'scrollbar.css', dest: '' },
-				{ src: 'serviceWorker.js', dest: '' },
-				{ src: 'login.html', dest: '' },
-				{ src: 'assets/', dest: '' },
-				{ src: 'documents/', dest: '' }
-			]
-		})
-	]
-});
+  plugins: [svelte()],
+  server: { proxy: proxy('public') },
+  preview: { proxy: proxy('dist') },
+  build: {
+    target: 'es2022',
+    rollupOptions: { input: ['index.html', 'auth.html', 'alpine/index.html', 'runner.html'] },
+  },
+})

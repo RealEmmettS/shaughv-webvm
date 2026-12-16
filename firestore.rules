@@ -1,0 +1,23 @@
+rules_version = '2';
+// A learner owns up to 60 lesson documents. The path is the only identity.
+// Each document stores one public course revision, lesson number, random seed and completion bit.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function valid(data, id) {
+      return data.keys().hasOnly(['version', 'lesson', 'seed', 'completed'])
+        && data.version == 2 && data.version is int
+        && data.lesson is int && data.lesson >= 0 && data.lesson < 60 && id == string(data.lesson)
+        && data.seed is string && data.seed.matches('^[0-9a-f]{32}$')
+        && data.completed is bool;
+    }
+    match /learners/{uid}/lessons/{id} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && valid(request.resource.data, id);
+      allow update: if owner(uid) && valid(request.resource.data, id)
+        && (!resource.data.completed || request.resource.data.completed);
+    }
+  }
+}

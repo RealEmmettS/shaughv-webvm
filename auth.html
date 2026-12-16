@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShaughVM • GitHub sign-in</title>
+  <body
+    style="
+      display: grid;
+      place-content: center;
+      min-height: 90vh;
+      background: #070984;
+      color: white;
+      font: 20px monospace;
+      text-align: center;
+    "
+  >
+    <h1>ShaughVM</h1>
+    <p id="result">Sign in to save your Linux lesson progress.</p>
+    <button style="padding: 1em; font: inherit; color: #070984; background: #67ffff" id="login" disabled>
+      Continue with GitHub
+    </button>
+    <script type="module" src="/src/auth.js"></script>
+  </body>
+</html>
