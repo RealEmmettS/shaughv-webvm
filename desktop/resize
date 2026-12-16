@@ -1,0 +1,7 @@
+#!/bin/sh
+# Some KMS drivers use the synthetic output None-0.
+while true; do
+  xev -root -event randr | grep -m1 RRScreenChangeNotify >/dev/null
+  sleep 0.3
+  xrandr --auto
+done

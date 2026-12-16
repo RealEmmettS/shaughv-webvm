@@ -1,0 +1,6 @@
+bash bash-completion coreutils findutils tree file util-linux diffutils
+grep sed gawk jq ripgrep fzf vim nano less man-db manpages
+git gcc g++ make python3 python3-pip python3-venv nodejs npm ruby lua5.4
+procps psmisc htop time tar gzip zip unzip xz-utils bzip2 patch
+curl wget ca-certificates openssh-client dnsutils netcat-openbsd iputils-ping iproute2
+fakeroot hexedit luajit dialog cowsay ffmpeg

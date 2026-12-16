@@ -1,0 +1,25 @@
+font pango:DejaVu Sans Mono 11
+set $mod Mod1
+set $shell xterm -bg "#070984" -fg "#efefff" -fa "DejaVu Sans Mono" -fs 13 -e /bin/bash
+client.focused #67ffff #67ffff #070984 #ffff69 #67ffff
+client.unfocused #9295ff #070984 #cdd2d5 #101498 #9295ff
+bindsym $mod+Return exec $shell
+bindsym $mod+d exec dmenu_run -nb "#070984" -sb "#67ffff" -sf "#070984"
+bindsym $mod+e exec pcmanfm /home/user/Projects
+bindsym $mod+t exec mousepad
+bindsym $mod+q kill
+bindsym $mod+f fullscreen toggle
+bindsym $mod+Tab focus right
+bindsym $mod+1 workspace 1
+bindsym $mod+2 workspace 2
+bindsym $mod+3 workspace 3
+bindsym $mod+4 workspace 4
+bar {
+  position bottom
+  colors {
+    background #05053c
+    focused_workspace #67ffff #67ffff #070984
+  }
+}
+exec --no-startup-id resize-display
+exec --no-startup-id $shell

@@ -1,0 +1,12 @@
+FROM i386/alpine:3.25
+RUN apk add --no-cache alpine-base udev-init-scripts udev-init-scripts-openrc eudev xorg-server xf86-input-libinput lightdm i3wm font-dejavu xrandr xev bash \
+  xterm pcmanfm mousepad dmenu xclip vim nano coreutils findutils git python3 ca-certificates \
+ && rc-update add bootmisc boot && rc-update add udev sysinit && rc-update add udev-trigger sysinit \
+ && rc-update add udev-settle sysinit && rc-update add udev-postmount default && rc-update add dbus default && rc-update add lightdm default \
+ && adduser -D -s /bin/bash user && mkdir -p /home/user/Projects /data /transfer \
+ && sed -i 's/^#autologin-user=$/autologin-user=user/;s/^#autologin-user-timeout=.*/autologin-user-timeout=0/;s/^#autologin-session=.*/autologin-session=i3/' /etc/lightdm/lightdm.conf \
+ && chown -R user:user /home/user
+COPY --chown=1000:1000 desktop/i3 /home/user/.config/i3/config
+COPY desktop/resize /usr/local/bin/resize-display
+RUN chmod +x /usr/local/bin/resize-display
+CMD ["/sbin/init"]
