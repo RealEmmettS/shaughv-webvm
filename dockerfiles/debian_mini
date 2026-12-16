@@ -13,10 +13,13 @@ ARG DEBIAN_FRONTEND=noninteractive
 COPY --from=packages /var/cache/apt/archives/ /var/cache/apt/archives/
 COPY --from=packages /var/lib/apt/lists/ /var/lib/apt/lists/
 COPY dockerfiles/packages /tmp/packages
-RUN rm -f /etc/dpkg/dpkg.cfg.d/docker \
+RUN echo '_ssh:x:101:' >>/etc/group && echo '_ssh:!::' >>/etc/gshadow \
+ && rm -f /etc/dpkg/dpkg.cfg.d/docker \
  && xargs apt-get install --no-download -y --no-install-recommends </tmp/packages \
  && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /var/cache/apt/* /tmp/packages \
- && useradd -m -u 1000 -s /bin/bash user \
+ && echo 'user:x:1000:1000:ShaughVM:/home/user:/bin/bash' >> /etc/passwd \
+ && echo 'user:x:1000:' >> /etc/group && echo 'user:!::' >> /etc/gshadow \
+ && echo 'user:!:20000:0:99999:7:::' >> /etc/shadow && cp -a /etc/skel /home/user \
  && mkdir -p /home/user/Projects /home/user/Documents /home/user/Downloads /data /transfer \
  && chown -R 1000:1000 /home/user && echo shaughvm >/etc/hostname \
  && for tool in bash git gcc g++ node npm python3 vim nano fzf jq rg ffmpeg; do command -v "$tool"; done
