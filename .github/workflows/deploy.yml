@@ -14,6 +14,8 @@ jobs:
         with:
           node-version: 24
       - run: bash scripts/images.sh
+        env:
+          ALPINE_ONLY: ${{ github.ref == 'refs/heads/codex/shaughvm-3' && 'yes' || 'no' }}
       - run: cd studio && npm ci && npm test && npm run build
       - run: |
           mv disks studio/dist/disks

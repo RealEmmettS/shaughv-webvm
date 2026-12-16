@@ -3,6 +3,7 @@ set -euo pipefail
 out="$PWD/disks"
 mkdir -p "$out"
 for system in alpine debian; do
+  if [[ $system == debian && ${ALPINE_ONLY:-} == yes ]]; then break; fi
   image=$system
   size=1024M
   if [[ $system == debian ]]; then image=debian_mini; size=3G; fi
@@ -23,5 +24,6 @@ for system in alpine debian; do
   rm "$system"
   du -sh "$out"
 done
+if [[ ${ALPINE_ONLY:-} == yes ]]; then exit 0; fi
 python3 -c "import json,pathlib; print(json.dumps({s:pathlib.Path('disks/'+s+'.id').read_text().strip() for s in ('debian','alpine')}))" >disks/images.json
 test "$(du -sb disks | cut -f1)" -lt 780000000
