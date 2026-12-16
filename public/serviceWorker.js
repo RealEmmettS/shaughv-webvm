@@ -26,27 +26,62 @@ async function cached(url, bucket, immutable = false) {
     throw e
   }
 }
+// Keep only the most recent compressed packs in memory. Each slice is
+// authenticated against the same uncompressed hash as an individual GET.
+const packs = new Map()
+async function segment(path, entry) {
+  const [id, offset, size] = entry
+  if (!/^[a-f0-9]{16}$/.test(id)) throw Error('Invalid pack')
+  const url = path + '.boot.' + id + '.bin'
+  const blob = await single(url, async () => {
+    if (packs.has(url)) return packs.get(url)
+    const response = await cached(url, diskCache, true)
+    if (!response.ok) throw Error('Pack unavailable')
+    const pack = await response.blob()
+    if (packs.size >= 4) packs.delete(packs.keys().next().value)
+    packs.set(url, pack)
+    return pack
+  })
+  return new Response(blob.slice(offset, offset + size))
+}
+
+async function decode(response, key) {
+  if (!response.ok) throw Error('Block download failed')
+  const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const hash = await crypto.subtle.digest('SHA-256', data)
+  const hex = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
+  if (hex !== key || data.byteLength !== 131072) throw Error('Invalid disk block')
+  return data
+}
+
 const catalog = new Map()
 async function block(path, index) {
   if (!catalog.has(path)) {
-    const blocks = await single(path, async () => (await cached(path + '.json', diskCache, true)).json())
-    catalog.set(path, blocks)
+    const indexFiles = await single(path, () =>
+      Promise.all([
+        cached(path + '.json', diskCache, true).then((r) => r.json()),
+        cached(path + '.boot.json', diskCache, true)
+          .then((r) => (r.ok ? r.json() : {}))
+          .catch(() => ({})),
+      ]),
+    )
+    catalog.set(path, indexFiles)
   }
-  const key = catalog.get(path)[index]
+  const [blocks, boot] = catalog.get(path)
+  const key = blocks[index]
   if (key === null) return new Uint8Array(131072)
   if (!/^[a-f0-9]{64}$/.test(key)) throw Error('Missing disk block')
   return single(key, async () => {
+    if (boot[key]) {
+      try {
+        return await decode(await segment(path, boot[key]), key)
+      } catch {
+        delete boot[key]
+      }
+    }
     const url = '/disks/blocks/' + key + '.bin'
-    const response = await cached(url, diskCache, true)
     try {
-      if (!response.ok) throw Error('Block download failed')
-      const data = await new Response(
-        response.body.pipeThrough(new DecompressionStream('gzip')),
-      ).arrayBuffer()
-      const hash = await crypto.subtle.digest('SHA-256', data)
-      const hex = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
-      if (hex !== key || data.byteLength !== 131072) throw Error('Invalid disk block')
-      return data
+      return await decode(await cached(url, diskCache, true), key)
     } catch (e) {
       await (await caches.open(diskCache)).delete(url)
       throw e

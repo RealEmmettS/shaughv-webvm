@@ -9,7 +9,7 @@ async function start() {
   localStorage.removeItem('anthropic-api-key')
   const sw = navigator.serviceWorker
   if (!sw) throw Error('Use an HTTPS or localhost tab with service workers enabled.')
-  const worker = new URL('/serviceWorker.js?v=3', location.origin).href
+  const worker = new URL('/serviceWorker.js?v=3.1', location.origin).href
   await sw.register(worker, { scope: '/', updateViaCache: 'none' })
   if (sw.controller?.scriptURL !== worker) {
     await new Promise((resolve) => {

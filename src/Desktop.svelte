@@ -130,7 +130,7 @@
     status = 'Starting Xorg and i3'
     timeout = setTimeout(() => {
       if (!running) err = 'Still waiting for Xorg. Check your connection or retry.'
-    }, 90000)
+    }, 150000)
     const result = await linux.run('/bin/sh', ['-c', launch], { uid: 0, gid: 0, cwd: '/' })
     if (!closed) throw Error('Desktop stopped (' + result.status + ')')
   }
@@ -170,9 +170,25 @@
       err = e.message
     }
   }
+  // CheerpX's on-screen keyboard inserts after a sentinel. A second pointer
+  // click on the KMS surface can move the caret before it, swallowing a key.
+  function keepCaret(event) {
+    const field = event.target
+    if (
+      field instanceof HTMLTextAreaElement &&
+      field.parentElement === document.body &&
+      !event.isComposing &&
+      field.value === '_' &&
+      field.selectionStart === 0
+    ) {
+      field.setSelectionRange(1, 1)
+    }
+  }
   onMount(() => {
+    window.addEventListener('beforeinput', keepCaret, true)
     start().catch((e) => (err = e.message))
     return () => {
+      window.removeEventListener('beforeinput', keepCaret, true)
       closed = true
       cancelAnimationFrame(frame)
       clearTimeout(timeout)

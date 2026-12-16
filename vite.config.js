@@ -5,17 +5,18 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 // The same worker and navigation headers run in development and on Pages.
 // Only static, immutable guest assets are fetched from the published site.
 function proxy(directory) {
-  if (existsSync(directory + '/disks/images.json')) return
+  if (existsSync(directory + '/disks/images.json')) return {}
   return {
-    '^/disks/(?:images\\.json|(?:alpine|debian)-[a-f0-9]{16}\\.(?:json|meta)|blocks/[a-f0-9]{64}\\.bin)$': {
-      target: 'https://shaughvm.com',
-      changeOrigin: true,
-      configure(server) {
-        server.on('proxyReq', (req) => {
-          for (const name of ['cookie', 'authorization', 'referer']) req.removeHeader(name)
-        })
+    '^/disks/(?:images\\.json|(?:alpine|debian)-[a-f0-9]{16}\\.(?:json|meta|boot\\.(?:json|[a-f0-9]{16}\\.bin))|blocks/[a-f0-9]{64}\\.bin)$':
+      {
+        target: 'https://shaughvm.com',
+        changeOrigin: true,
+        configure(server) {
+          server.on('proxyReq', (req) => {
+            for (const name of ['cookie', 'authorization', 'referer']) req.removeHeader(name)
+          })
+        },
       },
-    },
   }
 }
 export default defineConfig({
