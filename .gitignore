@@ -2,3 +2,5 @@
 /.svelte-kit
 pnpm-lock.yaml
 build/
+/studio/node_modules/
+/studio/dist/
