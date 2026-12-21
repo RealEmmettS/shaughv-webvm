@@ -4,6 +4,8 @@ Use [README.md](README.md) for setup, data boundaries and disk builds. Run `npm 
 
 ## Task management system
 
+Write task descriptions, comments, results and local check-ins and checkouts in plain English. Use `agent evidence` for technical details. Comment on discoveries, setbacks and fixes. Finish with the problem, how you investigated, the solution, what changed and what passed. Before a requested commit, use `node .tasks/board-server.mjs agent handoff [ID]` and include related tracked records and archives. Leave unfinished tasks open with the next step.
+
 Use [SHAUGHV Tasks](https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md) for repo work. Run `node .tasks/setup.mjs --offline` from a new checkout and open the returned URL. Omit `--offline` to check for updates. Linked worktrees share the primary checkout's board.
 
 Read `.tasks/CLAUDE.md` for shared context, then `.tasks/TASKS.md` and the relevant `.tasks/tasks/<id>.md`. Use `node .tasks/board-server.mjs agent help` for commands. Reuse or create one task per change, use `checkin` for significant updates and `finish ID --by NAME --text RESULT` after verification. Leave decisions in Review.
