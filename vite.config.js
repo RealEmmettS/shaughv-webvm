@@ -21,7 +21,17 @@ function proxy(directory) {
 }
 export default defineConfig({
   plugins: [svelte()],
-  server: { proxy: proxy('public') },
+  server: {
+    proxy: proxy('public'),
+    // A custom deny list replaces Vite's defaults. Keep them and exclude the local task board.
+    fs: {
+      deny: [
+        '.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**',
+        '**/.tasks/**',
+      ],
+    },
+    watch: { ignored: ['**/.tasks/**'] },
+  },
   preview: { proxy: proxy('dist') },
   build: {
     target: 'es2022',

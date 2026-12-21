@@ -40,6 +40,12 @@ Open http://127.0.0.1:5137/ directly. The service worker supplies cross-origin i
 
 On an x86-64 Linux build host with Docker, i386 support, sudo, e2fsprogs and Python 3, run `bash scripts/images.sh` in a clean checkout. This creates `disks/`, which can be moved under `dist/` after the web build. See [the package manifest](dockerfiles/packages), [build pipeline](.github/workflows/deploy.yml) and [release notes](RELEASE.md). Never commit generated disks or private configuration.
 
+### Project tasks
+
+We use [SHAUGHV Tasks](https://shaughv.com/tasks) to track work on ShaughVM. From the repo root, run `node .tasks/setup.mjs --offline` and open the local URL it prints. The board includes its own dependencies. Omit `--offline` to check for updates.
+
+Linked Git worktrees share one running board. Across clones, share changes by committing [the task list](.tasks/TASKS.md) and the corresponding records in `.tasks/tasks/`. Task notes and shared memory are public when pushed. Keep private data out of them. Local settings, logs and `.tasks/secure/` are ignored.
+
 ### Optional Firebase setup
 
 The site works without these steps. Only use Spark without a linked billing account. Set up the [GitHub provider](https://firebase.google.com/docs/auth/web/github-auth), authorize the site origin and set the OAuth callback shown in Firebase. Keep the GitHub secret in Firebase. Create Firestore and deploy [the per-user rules](firestore.rules) before enabling the frontend. Set the repository Actions variable `VITE_FIREBASE_CONFIG` to the public web-app configuration as JSON and rebuild. Never put a service account, OAuth secret or model key in a Vite variable.
